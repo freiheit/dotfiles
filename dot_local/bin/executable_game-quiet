@@ -1,0 +1,31 @@
+#!/bin/bash
+# While a Steam game runs (game-active, openvox-control), stop these apps to
+# free VRAM and RAM; once it ends, start again only the ones this stopped.
+# Each app is its Plasma autostart unit plus the scope it really runs in
+# (flatpak and Electron move themselves out); stop sends SIGTERM to both.
+apps=(
+    'app-org.signal.Signal@autostart.service app-flatpak-org.signal.Signal-*.scope'
+    'app-im.riot.Riot@autostart.service app-flatpak-im.riot.Riot-*.scope'
+    'app-net.agalwood.Motrix@autostart.service app-flatpak-net.agalwood.Motrix-*.scope'
+    'app-beepertexts@autostart.service app-beepertexts-*.scope'
+    'app-claude\x2ddesktop\x2dunofficial@autostart.service app-com.anthropic.Claude-*.scope'
+)
+gaming=0
+stopped=()
+while sleep 15; do
+    if /var/lib/freiheit/game-active; then
+        ((gaming)) && continue
+        gaming=1
+        for a in "${apps[@]}"; do
+            read -r svc scope <<<"$a"
+            [[ -n $(systemctl --user list-units --plain --no-legend --state=active "$svc" "$scope") ]] || continue
+            systemctl --user stop "$svc" "$scope" && stopped+=("$svc")
+        done
+    elif ((gaming)); then
+        gaming=0
+        for svc in "${stopped[@]}"; do
+            systemctl --user start "$svc"
+        done
+        stopped=()
+    fi
+done

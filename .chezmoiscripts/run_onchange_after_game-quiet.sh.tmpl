@@ -1,0 +1,5 @@
+#!/bin/sh
+# game-quiet.service: (re)start it so a changed script takes effect.
+# game-quiet hash: {{ include "dot_local/bin/executable_game-quiet" | sha256sum }}
+systemctl --user daemon-reload
+systemctl --user restart game-quiet.service || true

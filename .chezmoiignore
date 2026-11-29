@@ -53,6 +53,11 @@ renovate.json
 .config/systemd/user/deckdex-sync.service
 .config/systemd/user/deckdex-sync.timer
 .config/systemd/user/timers.target.wants/deckdex-sync.timer
+# game-quiet: stops chat apps while a Steam game runs (game-active).
+.local/bin/game-quiet
+.chezmoiscripts/game-quiet.sh
+.config/systemd/user/game-quiet.service
+.config/systemd/user/graphical-session.target.wants/game-quiet.service
 # Steam env (monolith's /var/slow library shared into the steamrt3c container).
 .config/environment.d/steam.conf
 {{ end -}}

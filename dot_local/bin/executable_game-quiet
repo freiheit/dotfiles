@@ -3,6 +3,8 @@
 # free VRAM and RAM; once it ends, start again only the ones this stopped.
 # Each app is its Plasma autostart unit plus the scope it really runs in
 # (flatpak and Electron move themselves out); stop sends SIGTERM to both.
+# Also flips Lumux into Video Mode for the game and back after (its
+# GApplication toggle-sync action; stop falls back to Reading Mode).
 apps=(
     'app-org.signal.Signal@autostart.service app-flatpak-org.signal.Signal-*.scope'
     'app-im.riot.Riot@autostart.service app-flatpak-im.riot.Riot-*.scope'
@@ -12,6 +14,7 @@ apps=(
     'app-claude\x2ddesktop\x2dunofficial@autostart.service app-com.anthropic.Claude-*.scope'
 )
 gaming=0
+lumux=0
 stopped=()
 while sleep 15; do
     if /var/lib/freiheit/game-active; then
@@ -22,11 +25,15 @@ while sleep 15; do
             [[ -n $(systemctl --user list-units --plain --no-legend --state=active "$svc" "$scope") ]] || continue
             systemctl --user stop "$svc" "$scope" && stopped+=("$svc")
         done
+        # shortcut: blind toggle, so sync already running at game start gets stopped instead; read state if that bites.
+        gapplication action io.github.enginkirmaci.lumux toggle-sync 2>/dev/null && lumux=1
     elif ((gaming)); then
         gaming=0
         for svc in "${stopped[@]}"; do
             systemctl --user start "$svc"
         done
         stopped=()
+        ((lumux)) && gapplication action io.github.enginkirmaci.lumux toggle-sync
+        lumux=0
     fi
 done

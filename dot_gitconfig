@@ -18,6 +18,7 @@
 	directory = /opt/Kometa
 	directory = /opt/mergerfs-tools
 	directory = /opt/Tautulli
+	directory = /var/lib/openvox-control
 [filter "lfs"]
 	process = git-lfs filter-process
 	required = true

@@ -3,6 +3,7 @@
 # free VRAM and RAM; once it ends, start again only the ones this stopped.
 # Each app is its Plasma autostart unit plus the scope it really runs in
 # (flatpak and Electron move themselves out); stop sends SIGTERM to both.
+# A plain user service (ollama) has no scope.
 # Also flips Lumux into Video Mode for the game and back after (its
 # GApplication toggle-sync action; stop falls back to Reading Mode).
 apps=(
@@ -12,6 +13,7 @@ apps=(
     'app-com.heroicgameslauncher.hgl@autostart.service app-flatpak-com.heroicgameslauncher.hgl-*.scope'
     'app-beepertexts@autostart.service app-beepertexts-*.scope'
     'app-claude\x2ddesktop\x2dunofficial@autostart.service app-com.anthropic.Claude-*.scope'
+    'ollama.service'
 )
 gaming=0
 lumux=0
@@ -22,8 +24,8 @@ while sleep 15; do
         gaming=1
         for a in "${apps[@]}"; do
             read -r svc scope <<<"$a"
-            [[ -n $(systemctl --user list-units --plain --no-legend --state=active "$svc" "$scope") ]] || continue
-            systemctl --user stop "$svc" "$scope" && stopped+=("$svc")
+            [[ -n $(systemctl --user list-units --plain --no-legend --state=active "$svc" ${scope:+"$scope"}) ]] || continue
+            systemctl --user stop "$svc" ${scope:+"$scope"} && stopped+=("$svc")
         done
         # shortcut: blind toggle, so sync already running at game start gets stopped instead; read state if that bites.
         gapplication action io.github.enginkirmaci.lumux toggle-sync 2>/dev/null && lumux=1

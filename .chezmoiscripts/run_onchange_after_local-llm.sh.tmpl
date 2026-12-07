@@ -8,7 +8,7 @@ pkg=@houtini/lm@3.3.4
 url=http://localhost:11434
 ctx=16384 # OLLAMA_CONTEXT_LENGTH in ollama.container; Ollama does not report it
 systemctl --user daemon-reload
-systemctl --user start ollama.service || true
+systemctl --user restart ollama.service || true
 
 if command -v claude >/dev/null; then
     claude mcp remove -s user houtini-lm >/dev/null 2>&1 || true

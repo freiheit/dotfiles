@@ -3,7 +3,9 @@
 # server for Claude Code (user scope) and Claude Desktop, so Cowork sees it too.
 # ollama.container hash: {{ include "dot_config/containers/systemd/ollama.container" | sha256sum }}
 set -eu
-model=qwen3.5:9b-q4_K_M
+# Text-only import of unsloth/Qwen3.5-9B-GGUF IQ4_XS: Ollama's qwen3.5 tags
+# carry a 0.9 GB vision projector it cannot skip, which pushed layers onto the CPU.
+model=qwen3.5-9b-text:iq4_xs
 pkg=@houtini/lm@3.3.4
 url=http://localhost:11434
 ctx=16384 # OLLAMA_CONTEXT_LENGTH in ollama.container; Ollama does not report it

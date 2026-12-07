@@ -15,7 +15,9 @@ AddDevice=nvidia.com/gpu=all
 # to CPU. NVIDIA's CDI docs use label=disable for Podman.
 SecurityLabelDisable=true
 # 10 GB card, ~2 GB taken by the desktop: one model, one request at a time,
-# quantized KV cache, 16K context. Unloads after OLLAMA_KEEP_ALIVE (5m default).
+# quantized KV cache, 16K context. Stays loaded (~5 GB VRAM); game-quiet
+# stops the whole service while a game runs.
+Environment=OLLAMA_KEEP_ALIVE=-1
 Environment=OLLAMA_MAX_LOADED_MODELS=1
 Environment=OLLAMA_NUM_PARALLEL=1
 Environment=OLLAMA_FLASH_ATTENTION=1
@@ -24,6 +26,9 @@ Environment=OLLAMA_CONTEXT_LENGTH=16384
 AutoUpdate=registry
 
 [Service]
+# The first request after a load spends ~20 s warming up CUDA, longer than an
+# MCP call waits; pay it here instead. Model matches run_onchange_after_local-llm.sh.
+ExecStartPost=/bin/sh -c 'until curl -sf http://127.0.0.1:11434/api/tags >/dev/null; do sleep 1; done; curl -sf http://127.0.0.1:11434/api/generate -d "{\"model\":\"qwen3.5:9b-q4_K_M\",\"prompt\":\"hi\",\"think\":false,\"options\":{\"num_predict\":1}}" >/dev/null || true'
 Restart=on-failure
 TimeoutStartSec=900
 

@@ -6,13 +6,14 @@ set -eu
 model=qwen3.5:9b-q4_K_M
 pkg=@houtini/lm@3.3.4
 url=http://localhost:11434
+ctx=16384 # OLLAMA_CONTEXT_LENGTH in ollama.container; Ollama does not report it
 systemctl --user daemon-reload
 systemctl --user start ollama.service || true
 
 if command -v claude >/dev/null; then
     claude mcp remove -s user houtini-lm >/dev/null 2>&1 || true
     claude mcp add -s user houtini-lm \
-        -e HOUTINI_LM_ENDPOINT_URL="$url" -e HOUTINI_LM_MODEL="$model" \
+        -e HOUTINI_LM_ENDPOINT_URL="$url" -e HOUTINI_LM_MODEL="$model" -e HOUTINI_LM_CONTEXT_WINDOW="$ctx" \
         -- npx -y "$pkg"
 fi
 
@@ -21,9 +22,10 @@ fi
 cfg="$HOME/.config/Claude/claude_desktop_config.json"
 if [ -d "${cfg%/*}" ]; then
     [ -s "$cfg" ] || echo '{}' >"$cfg"
-    jq --arg pkg "$pkg" --arg url "$url" --arg model "$model" \
+    jq --arg pkg "$pkg" --arg url "$url" --arg model "$model" --arg ctx "$ctx" \
         '.mcpServers["houtini-lm"] = {command: "npx", args: ["-y", $pkg],
-          env: {HOUTINI_LM_ENDPOINT_URL: $url, HOUTINI_LM_MODEL: $model}}' \
+          env: {HOUTINI_LM_ENDPOINT_URL: $url, HOUTINI_LM_MODEL: $model,
+            HOUTINI_LM_CONTEXT_WINDOW: $ctx}}' \
         "$cfg" >"$cfg.tmp" && mv "$cfg.tmp" "$cfg"
 fi
 exit 0

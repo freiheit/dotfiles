@@ -11,6 +11,9 @@ PublishPort=127.0.0.1:11434:11434
 Volume=ollama:/root/.ollama
 # The card through CDI (nvidia-container-toolkit), as tdarr in openvox-control.
 AddDevice=nvidia.com/gpu=all
+# Rootless: SELinux keeps container_t off /dev/nvidia*, so Ollama fell back
+# to CPU. NVIDIA's CDI docs use label=disable for Podman.
+SecurityLabelDisable=true
 # 10 GB card, ~2 GB taken by the desktop: one model, one request at a time,
 # quantized KV cache, 16K context. Unloads after OLLAMA_KEEP_ALIVE (5m default).
 Environment=OLLAMA_MAX_LOADED_MODELS=1

@@ -28,7 +28,8 @@ AutoUpdate=registry
 [Service]
 # The first request after a load spends ~20 s warming up CUDA, longer than an
 # MCP call waits; pay it here instead. Model matches run_onchange_after_local-llm.sh.
-ExecStartPost=/bin/sh -c 'until curl -sf http://127.0.0.1:11434/api/tags >/dev/null; do sleep 1; done; curl -sf http://127.0.0.1:11434/api/generate -d "{\"model\":\"qwen3.5-9b-text:iq4_xs\",\"prompt\":\"hi\",\"think\":false,\"options\":{\"num_predict\":1}}" >/dev/null || true'
+# No sh -c: systemd eats the backslashes in nested quotes, which broke the JSON.
+ExecStartPost=-/usr/bin/curl -sf -o /dev/null --retry 60 --retry-all-errors --retry-delay 1 http://127.0.0.1:11434/api/generate -d '{"model":"qwen3.5-9b-text:iq4_xs","prompt":"hi","stream":false,"options":{"num_predict":1}}'
 Restart=on-failure
 TimeoutStartSec=900
 

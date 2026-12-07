@@ -1,0 +1,28 @@
+# Puts the ollama pod on the tailnet as its own node `ollama` (tag:llm), so
+# Aperture can reach :11434; tailscale-acl limits who can. Userspace
+# networking (rootless, no tun): inbound tailnet connections land on the pod's
+# loopback, where Ollama listens.
+# One-time setup, key kept out of this public repo: create a one-off auth key
+# tagged tag:llm, then `podman secret create ts-authkey -` and paste it. Once
+# logged in, the state volume keeps the node and the key is not used again.
+[Unit]
+Description=Tailscale sidecar for ollama
+
+[Container]
+Image=docker.io/tailscale/tailscale:latest
+ContainerName=ollama-tailscale
+Pod=ollama.pod
+Secret=ts-authkey,type=env,target=TS_AUTHKEY
+Environment=TS_HOSTNAME=ollama
+Environment=TS_USERSPACE=true
+Environment=TS_AUTH_ONCE=true
+Environment=TS_STATE_DIR=/var/lib/tailscale
+Environment=TS_EXTRA_ARGS=--advertise-tags=tag:llm
+Volume=ollama-tailscale:/var/lib/tailscale
+AutoUpdate=registry
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

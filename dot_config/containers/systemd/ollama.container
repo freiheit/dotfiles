@@ -1,0 +1,28 @@
+# Rootless quadlet: systemd --user generates ollama.service from this at
+# daemon-reload. Local model server for houtini-lm (Claude Code and Desktop
+# MCP), localhost only, no auth. game-quiet stops it while a Steam game runs.
+[Unit]
+Description=Ollama (local LLM for houtini-lm)
+
+[Container]
+Image=docker.io/ollama/ollama:latest
+ContainerName=ollama
+PublishPort=127.0.0.1:11434:11434
+Volume=ollama:/root/.ollama
+# The card through CDI (nvidia-container-toolkit), as tdarr in openvox-control.
+AddDevice=nvidia.com/gpu=all
+# 10 GB card, ~2 GB taken by the desktop: one model, one request at a time,
+# quantized KV cache, 16K context. Unloads after OLLAMA_KEEP_ALIVE (5m default).
+Environment=OLLAMA_MAX_LOADED_MODELS=1
+Environment=OLLAMA_NUM_PARALLEL=1
+Environment=OLLAMA_FLASH_ATTENTION=1
+Environment=OLLAMA_KV_CACHE_TYPE=q8_0
+Environment=OLLAMA_CONTEXT_LENGTH=16384
+AutoUpdate=registry
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

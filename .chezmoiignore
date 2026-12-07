@@ -62,6 +62,14 @@ renovate.json
 .config/environment.d/steam.conf
 {{ end -}}
 
+{{ if not (and $workstation (lookPath "nvidia-smi")) -}}
+# Local LLM: Ollama on the NVIDIA card, houtini-lm MCP for Claude, and the
+# rule telling Claude when to delegate to it.
+.config/containers/systemd/ollama.container
+.chezmoiscripts/local-llm.sh
+.claude/rules/houtini-lm.md
+{{ end -}}
+
 {{ $claude := and (lookPath "claude") (ne .chezmoi.username "root") -}}
 {{ $obsidian := or (stat "/var/lib/flatpak/app/md.obsidian.Obsidian") (stat (joinPath .chezmoi.homeDir ".local/share/flatpak/app/md.obsidian.Obsidian")) -}}
 {{ if not $claude -}}

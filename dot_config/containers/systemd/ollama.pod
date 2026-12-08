@@ -1,0 +1,7 @@
+# Ollama plus its tailscale sidecar share this pod's network namespace.
+# systemd --user unit: ollama-pod.service (game-quiet stops it).
+[Pod]
+PublishPort=127.0.0.1:11434:11434
+
+[Install]
+WantedBy=default.target

@@ -66,6 +66,8 @@ renovate.json
 # Local LLM: Ollama on the NVIDIA card, houtini-lm MCP for Claude, and the
 # rule telling Claude when to delegate to it.
 .config/containers/systemd/ollama.container
+.config/containers/systemd/ollama.pod
+.config/containers/systemd/ollama-tailscale.container
 .chezmoiscripts/local-llm.sh
 .claude/rules/houtini-lm.md
 {{ end -}}

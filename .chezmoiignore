@@ -63,13 +63,11 @@ renovate.json
 {{ end -}}
 
 {{ if not (and $workstation (lookPath "nvidia-smi")) -}}
-# Local LLM: Ollama on the NVIDIA card, houtini-lm MCP for Claude, and the
-# rule telling Claude when to delegate to it.
+# Local LLM: Ollama on the NVIDIA card and the houtini-lm MCP for Claude.
 .config/containers/systemd/ollama.container
 .config/containers/systemd/ollama.pod
 .config/containers/systemd/ollama-tailscale.container
 .chezmoiscripts/local-llm.sh
-.claude/rules/houtini-lm.md
 {{ end -}}
 
 {{ $claude := and (lookPath "claude") (ne .chezmoi.username "root") -}}

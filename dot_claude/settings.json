@@ -11,8 +11,7 @@
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
     "CLAUDE_CODE_FORK_SUBAGENT": "1",
     "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "20",
-    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3",
-    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   },
   "includeGitInstructions": false,
   "hooks": {
@@ -539,7 +538,8 @@
     "agentcairn@agentcairn": true,
     "avoid-ai-writing@conorbronsdon-skills": true,
     "mattpocock-skills@claude-plugins-official": true,
-    "i-have-adhd@i-have-adhd": true
+    "i-have-adhd@i-have-adhd": true,
+    "delegate-ladder@freiheit-dotfiles": true
   },
   "extraKnownMarketplaces": {
     "caveman": {
@@ -570,6 +570,12 @@
       "source": {
         "source": "github",
         "repo": "ayghri/i-have-adhd"
+      }
+    },
+    "freiheit-dotfiles": {
+      "source": {
+        "source": "github",
+        "repo": "freiheit/dotfiles"
       }
     }
   },

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "freiheit-dotfiles",
+  "owner": {"name": "freiheit"},
+  "plugins": [
+    {
+      "name": "delegate-ladder",
+      "description": "Opus plans; work goes down a cost ladder: local LLM, free tier, Haiku, Sonnet, Opus.",
+      "source": "./.claude-plugins/delegate-ladder"
+    }
+  ]
+}

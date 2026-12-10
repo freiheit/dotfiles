@@ -7,3 +7,5 @@ DEADJOE
 .bashrc.d/chezmoi-completion.sh
 .config/neofetch
 .config/hyfetch.json
+.claude/rules/houtini-lm.md
+.claude/rules/subagent-models.md

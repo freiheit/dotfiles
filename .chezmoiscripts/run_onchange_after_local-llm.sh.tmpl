@@ -14,10 +14,20 @@ ctx=16384 # OLLAMA_CONTEXT_LENGTH in ollama.container; Ollama does not report it
 systemctl --user daemon-reload
 systemctl --user restart ollama-pod.service || true
 
+# Free-tier rung: Cloudflare Workers AI behind Aperture (key lives there), 10k neurons/day.
+free_url=http://ai
+free_model=@cf/google/gemma-4-26b-a4b-it
+free_ctx=256000
+
 if command -v claude >/dev/null; then
     claude mcp remove -s user houtini-lm >/dev/null 2>&1 || true
     claude mcp add -s user houtini-lm \
         -e HOUTINI_LM_ENDPOINT_URL="$url" -e HOUTINI_LM_MODEL="$model" -e HOUTINI_LM_CONTEXT_WINDOW="$ctx" \
+        -- npx -y "$pkg"
+    claude mcp remove -s user houtini-free >/dev/null 2>&1 || true
+    claude mcp add -s user houtini-free \
+        -e HOUTINI_LM_ENDPOINT_URL="$free_url" -e HOUTINI_LM_MODEL="$free_model" \
+        -e HOUTINI_LM_CONTEXT_WINDOW="$free_ctx" -e HOUTINI_LM_RETRY_RATELIMIT=1 \
         -- npx -y "$pkg"
 fi
 
@@ -27,9 +37,13 @@ cfg="$HOME/.config/Claude/claude_desktop_config.json"
 if [ -d "${cfg%/*}" ]; then
     [ -s "$cfg" ] || echo '{}' >"$cfg"
     jq --arg pkg "$pkg" --arg url "$url" --arg model "$model" --arg ctx "$ctx" \
+        --arg furl "$free_url" --arg fmodel "$free_model" --arg fctx "$free_ctx" \
         '.mcpServers["houtini-lm"] = {command: "npx", args: ["-y", $pkg],
           env: {HOUTINI_LM_ENDPOINT_URL: $url, HOUTINI_LM_MODEL: $model,
-            HOUTINI_LM_CONTEXT_WINDOW: $ctx}}' \
+            HOUTINI_LM_CONTEXT_WINDOW: $ctx}}
+        | .mcpServers["houtini-free"] = {command: "npx", args: ["-y", $pkg],
+          env: {HOUTINI_LM_ENDPOINT_URL: $furl, HOUTINI_LM_MODEL: $fmodel,
+            HOUTINI_LM_CONTEXT_WINDOW: $fctx, HOUTINI_LM_RETRY_RATELIMIT: "1"}}' \
         "$cfg" >"$cfg.tmp" && mv "$cfg.tmp" "$cfg"
 fi
 exit 0

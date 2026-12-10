@@ -10,6 +10,7 @@ The user asked for this: you, the main session on Opus, plan, decide and verify.
 
 Rules:
 - Every Agent call names its `model`. A hook refuses a call that doesn't.
+- Never pass `model` to houtini tools: Aperture also serves paid models, and each houtini server is already pinned to its free one.
 - Rungs 1 and 2 have no tools and can't verify anything. Don't act on what they return without checking it: exact lines to edit, security, and config that deploys. Read those yourself.
 - Skip delegation for tiny tasks, where the briefing costs as much as the answer.
 - If a rung errors or is offline (the local model stops while a game runs), drop to the next one without asking.

@@ -1,0 +1,6 @@
+{
+  "name": "delegate-ladder",
+  "version": "0.1.0",
+  "description": "Opus plans; work goes down a cost ladder: local LLM, free tier, Haiku, Sonnet, Opus.",
+  "hooks": "./hooks/hooks.json"
+}

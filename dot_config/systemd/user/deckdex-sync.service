@@ -15,4 +15,6 @@ ExecCondition=/bin/sh -c '! /var/lib/freiheit/game-active'
 ExecStart=/bin/sh -c 'pgrep -x steam >/dev/null; was=$$?; \
     %h/.local/bin/deckdex sync --kill-steam --yes; rc=$$?; \
     [ $$was -ne 0 ] || systemd-run --user --collect --quiet steam -silent; exit $$rc'
+# Steam ignores or drops cache-only edits; store them through the client instead.
+ExecStartPost=%h/.local/bin/deckdex-push
 Nice=19

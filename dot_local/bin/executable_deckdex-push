@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// Store deckdex's collections through the running Steam client, so they reach
+// Steam Cloud. deckdex only edits Steam's local cache, which Steam never uploads
+// and drops whenever it rebuilds that cache from the cloud (since about
+// 2026-11-20, on most quick restarts).
+// Needs Steam's CEF debug port (~/.steam/steam/.cef-enable-remote-debugging,
+// which Decky Loader creates). cloudStorageInternalState is Steam-internal: if
+// an update renames it, this fails and so does deckdex-sync.service.
+const fs = require("fs");
+const { execSync } = require("child_process");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const config = process.env.XDG_CONFIG_HOME || `${process.env.HOME}/.config`;
+const { managed } = JSON.parse(fs.readFileSync(`${config}/deckdex/state/managed.json`));
+const wanted = Object.values(managed).map((c) => [
+  `user-collections.${c.id}`,
+  JSON.stringify({ id: c.id, name: c.name, added: c.last_appids || [], removed: [] }),
+]);
+
+// Runs inside Steam. Namespace 1 holds the collections.
+async function store(wanted) {
+  const s = window.cloudStorageInternalState;
+  if (!s?.m_nLastSuccessfulSyncTime || !s.m_mapStorage.has(1)) return "not ready";
+  // No "already equal" check: deckdex's own cache edit makes unsent data look stored.
+  for (const [key, value] of wanted) {
+    const result = await s.Upsert(1, key, value);
+    if (result !== 1) throw Error(`Upsert ${key}: EResult ${result}`);
+  }
+  for (let i = 0; i < 60 && s.GetDirtyKeysForNamespace(1).size; i++)
+    await new Promise((r) => setTimeout(r, 500));
+  if (s.GetDirtyKeysForNamespace(1).size) throw Error("Steam did not upload the collections");
+  return `${wanted.length} collections stored in Steam Cloud`;
+}
+
+async function evaluate(url, expression) {
+  const ws = new WebSocket(url);
+  try {
+    return await new Promise((resolve, reject) => {
+      ws.onopen = () => ws.send(JSON.stringify({
+        id: 1, method: "Runtime.evaluate",
+        params: { expression, awaitPromise: true, returnByValue: true },
+      }));
+      ws.onmessage = (m) => {
+        const { id, result } = JSON.parse(m.data);
+        if (id !== 1) return;
+        const e = result?.exceptionDetails;
+        if (e) reject(Error(e.exception?.description || e.text));
+        else resolve(result?.result?.value);
+      };
+      ws.onerror = ws.onclose = () => resolve("not ready");
+    });
+  } finally {
+    ws.close();
+  }
+}
+
+(async () => {
+  for (const end = Date.now() + 120_000; Date.now() < end; await sleep(2000)) {
+    const pages = await fetch("http://localhost:8080/json").then((r) => r.json()).catch(() => []);
+    const page = pages.find((p) => p.title === "SharedJSContext");
+    if (!page) continue;
+    const out = await evaluate(page.webSocketDebuggerUrl, `(${store})(${JSON.stringify(wanted)})`);
+    if (out !== "not ready") return console.log(out);
+  }
+  try { execSync("pgrep -x steam"); } catch { return console.log("Steam is not running, nothing pushed"); }
+  throw Error("Steam's debug port or cloud storage was not ready within 2 minutes");
+})().catch((e) => { console.error(`deckdex-push: ${e.message}`); process.exit(1); });

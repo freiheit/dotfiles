@@ -8,6 +8,8 @@
 
 # Holds the GitHub OAuth token. .config/gh/config.yml is managed; this is not.
 .config/gh/hosts.yml
+# Holds the Google Drive token, which rclone rewrites.
+.config/rclone
 
 renovate.json
 
@@ -38,6 +40,9 @@ renovate.json
 .var/app
 .local/share/flatpak
 .chezmoiscripts/obsidian-install.sh
+# Google Drive mount (rclone).
+.config/systemd/user/gdrive.service
+.config/systemd/user/default.target.wants
 {{ end -}}
 {{ if not (and $workstation (lookPath "distrobox")) -}}
 # Workstation distroboxes (Claude Desktop in ubuntu, Fastly CLI in fedora); the

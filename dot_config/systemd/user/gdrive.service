@@ -1,0 +1,18 @@
+# Google Drive at ~/GoogleDrive. The `gdrive` remote comes from `rclone config`;
+# its token lives in ~/.config/rclone/rclone.conf, never in this public repo.
+[Unit]
+Description=Google Drive mount
+
+[Service]
+Type=notify
+# Skip, not fail, until the remote is configured.
+ExecCondition=/bin/sh -c 'rclone listremotes | grep -qx gdrive:'
+ExecStartPre=/usr/bin/mkdir -p %h/GoogleDrive
+ExecStart=/usr/bin/rclone mount gdrive: %h/GoogleDrive --vfs-cache-mode full --vfs-cache-max-size 10G --drive-export-formats url
+# A crashed rclone leaves a dead mount that would make every restart fail.
+ExecStopPost=-/usr/bin/fusermount3 -uz %h/GoogleDrive
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

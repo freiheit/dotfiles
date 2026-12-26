@@ -8,7 +8,12 @@ Type=notify
 # Skip, not fail, until the remote is configured.
 ExecCondition=/bin/sh -c 'rclone listremotes | grep -qx gdrive:'
 ExecStartPre=/usr/bin/mkdir -p %h/GoogleDrive
-ExecStart=/usr/bin/rclone mount gdrive: %h/GoogleDrive --vfs-cache-mode full --vfs-cache-max-size 10G --drive-export-formats url
+# write-back: hold uploads for 60s, so short-lived files never reach Drive and
+# renames don't race uploads. Unsent files survive a crash in the disk cache.
+# dir-cache-time: rclone still polls Drive for remote changes every minute.
+ExecStart=/usr/bin/rclone mount gdrive: %h/GoogleDrive --drive-export-formats url \
+    --vfs-cache-mode full --vfs-cache-max-size 10G --vfs-cache-max-age 720h \
+    --vfs-write-back 60s --dir-cache-time 24h
 # A crashed rclone leaves a dead mount that would make every restart fail.
 ExecStopPost=-/usr/bin/fusermount3 -uz %h/GoogleDrive
 Restart=on-failure

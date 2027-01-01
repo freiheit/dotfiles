@@ -4,7 +4,7 @@ HashKnownHosts no
 ConnectTimeout 5
 ServerAliveCountMax 100
 ServerAliveInterval 30
-StrictHostKeyChecking no
+StrictHostKeyChecking accept-new
 TCPKeepAlive yes
 AddKeysToAgent yes
 

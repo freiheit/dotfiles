@@ -66,6 +66,6 @@ ANSWER=$pin ssh-keygen -q -s "$tmp/ca" -D "$lib" -I "$USER@$HOSTNAME" -n "${1:-r
 # Servers allow few tries, so drop what an earlier run loaded.
 ssh-add -qD
 # ssh-add -C reports failure even when it works, so look for the certificate.
-ssh-add -q -C -t 12h "$tmp/login" || ssh-add -L | grep -q cert-v01 || die "could not load the certificate"
+ssh-add -q -C -t 12h "$tmp/login" || grep -q cert-v01 <(ssh-add -L) || die "could not load the certificate"
 ANSWER=$pass ssh-add -q -t 12h "$dir/git"
 echo "Unlocked until $(date -d '+12 hours' +%H:%M). You can remove the YubiKey."

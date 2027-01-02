@@ -1,5 +1,7 @@
 set --local OP_AUTH_SOCK "$HOME/.1password/agent.sock"
-if test -S $OP_AUTH_SOCK -a -r $OP_AUTH_SOCK -a -w $OP_AUTH_SOCK
+if test -e ~/.ssh/unlock/git -a -S "$XDG_RUNTIME_DIR/ssh-agent.socket"
+    set --global --export SSH_AUTH_SOCK "$XDG_RUNTIME_DIR/ssh-agent.socket"
+else if test -S $OP_AUTH_SOCK -a -r $OP_AUTH_SOCK -a -w $OP_AUTH_SOCK
     set --global --export SSH_AUTH_SOCK "$OP_AUTH_SOCK"
 end
 

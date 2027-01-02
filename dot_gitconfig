@@ -27,3 +27,6 @@
 [pull]
 	rebase = false
 	ff = only
+# Commit signing, on hosts where bin/ssh-unlock made a key.
+[include]
+	path = ~/.ssh/unlock/gitconfig

@@ -9,3 +9,8 @@ DEADJOE
 .config/hyfetch.json
 .claude/rules/houtini-lm.md
 .claude/rules/subagent-models.md
+bin/ssh-cert
+.ssh/yubikey_keychain_mldsa44.pub
+.ssh/yubikey_keychain_p384.pub
+.ssh/yubikey_id_mldsa44.pub
+.ssh/yubikey_id_p384.pub

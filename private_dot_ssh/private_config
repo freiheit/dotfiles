@@ -44,4 +44,4 @@ Host debots vps198970.vps.ovh.ca
 
 # Where bin/ssh-unlock is set up, unlock its keys on first use and use them.
 Match exec "test -e ~/.ssh/unlock/git && ~/bin/ssh-unlock --auto"
-  IdentityAgent ${XDG_RUNTIME_DIR}/ssh-agent.socket
+  IdentityAgent /run/user/%i/ssh-agent.socket

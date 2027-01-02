@@ -41,3 +41,9 @@ Host debots vps198970.vps.ovh.ca
 
 #Host *
 #	IdentityAgent ~/.1password/agent.sock
+
+# While the certificate from bin/ssh-cert is fresh (12 hours), use only that;
+# otherwise the agent's keys.
+Match host media1*,freiheit-bots-el10* user root,eric exec "find ~/.ssh/id_cert_login-cert.pub -mmin -720 2>/dev/null | grep -q ."
+  IdentitiesOnly yes
+  IdentityFile ~/.ssh/id_cert_login

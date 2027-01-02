@@ -35,5 +35,8 @@
     "update.titleBar": false,
     "update.mode": "manual",
     "claudeCode.hideOnboarding": true,
-    "python.analysis.typeCheckingMode": "basic"
+    "python.analysis.typeCheckingMode": "basic",
+    "[markdown]": {
+        "editor.defaultFormatter": "yzhang.markdown-all-in-one"
+    }
 }

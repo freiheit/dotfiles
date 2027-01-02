@@ -1,0 +1,71 @@
+#!/bin/bash
+# Load SSH keys into ssh-agent for 12 hours, using a YubiKey once (PIN, two touches):
+#   - a new login key with a certificate from the CA on the YubiKey, for servers
+#   - ~/.ssh/unlock/git, for GitHub, GitLab and commit signing
+# Usage: ssh-unlock [USER,USER...]   accounts the certificate may log in to
+#
+# The git key's passphrase is encrypted to the RSA key in slot 9d of each YubiKey
+# whose public key was in ~/.ssh/unlock/*.pem on the first run, which creates both.
+set -euo pipefail
+
+lib=${SSH_UNLOCK_PKCS11:-/usr/lib64/opensc-pkcs11.so}
+dir=~/.ssh/unlock
+export SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/ssh-agent.socket
+
+die() {
+    echo "ssh-unlock: $*" >&2
+    exit 1
+}
+fingerprint() { sha256sum | cut -d' ' -f1; }
+
+[[ -S $SSH_AUTH_SOCK ]] || die "no agent; run: systemctl --user enable --now ssh-agent.socket"
+umask 077
+tmp=$(mktemp -d -p "$XDG_RUNTIME_DIR")
+trap 'rm -rf "$tmp"' EXIT
+
+# The SSH tools ask this for every PIN and passphrase.
+# shellcheck disable=SC2016
+printf '#!/bin/sh\nprintf "%%s\\n" "$ANSWER"\n' >"$tmp/askpass"
+chmod +x "$tmp/askpass"
+export SSH_ASKPASS=$tmp/askpass SSH_ASKPASS_REQUIRE=force
+
+if [[ ! -e $dir/git ]]; then
+    compgen -G "$dir/*.pem" >/dev/null || die "no slot 9d public keys in $dir/*.pem"
+    pass=$(openssl rand -hex 32)
+    for pem in "$dir"/*.pem; do
+        id=$(openssl pkey -pubin -in "$pem" -outform DER | fingerprint)
+        openssl pkeyutl -encrypt -pubin -inkey "$pem" -pkeyopt rsa_padding_mode:oaep \
+            -in <(printf %s "$pass") -out "$dir/$id.enc"
+    done
+    ANSWER=$pass ssh-keygen -q -t ecdsa -b 384 -C "$USER@$HOSTNAME" -f "$tmp/git"
+    mv "$tmp/git.pub" "$tmp/git" "$dir/"
+    printf '[user]\n\tsigningkey = %s\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign = true\n' "$dir/git.pub" >"$dir/gitconfig"
+    echo "Created $dir/git. Add this key to GitHub and GitLab, for login and for signing:"
+    cat "$dir/git.pub"
+fi
+
+# The CA in authorized_keys that is also on this YubiKey.
+grep -m1 -F -f <(ssh-keygen -D "$lib" | cut -d' ' -f1,2) \
+    <(grep '^cert-authority ' ~/.ssh/authorized_keys | cut -d' ' -f2,3) >"$tmp/ca" ||
+    die "no YubiKey with a CA from ~/.ssh/authorized_keys"
+# OpenSC calls slot 9d object 03.
+id=$(pkcs11-tool --module "$lib" --read-object --type pubkey --id 03 2>/dev/null | fingerprint)
+[[ -e $dir/$id.enc ]] || die "$dir/git is not encrypted to this YubiKey's slot 9d"
+
+read -rsp "YubiKey PIN: " pin
+echo
+echo "Touch the YubiKey (1 of 2)."
+pass=$(PIN=$pin pkcs11-tool --module "$lib" --login --pin env:PIN --id 03 \
+    --decrypt -m RSA-PKCS-OAEP --hash-algorithm SHA-1 -i "$dir/$id.enc" 2>/dev/null) ||
+    die "could not decrypt: wrong PIN or no touch"
+
+ssh-keygen -q -t ecdsa -b 384 -N '' -C "$USER@$HOSTNAME" -f "$tmp/login"
+echo "Touch the YubiKey (2 of 2)."
+ANSWER=$pin ssh-keygen -q -s "$tmp/ca" -D "$lib" -I "$USER@$HOSTNAME" -n "${1:-root,eric,bots}" -V +12h "$tmp/login.pub"
+
+# Servers allow few tries, so drop what an earlier run loaded.
+ssh-add -qD
+# ssh-add -C reports failure even when it works, so look for the certificate.
+ssh-add -q -C -t 12h "$tmp/login" || ssh-add -L | grep -q cert-v01 || die "could not load the certificate"
+ANSWER=$pass ssh-add -q -t 12h "$dir/git"
+echo "Unlocked until $(date -d '+12 hours' +%H:%M). You can remove the YubiKey."

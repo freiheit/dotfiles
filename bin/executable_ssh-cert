@@ -1,0 +1,18 @@
+#!/bin/bash
+# Sign a 12-hour SSH login certificate with the CA on the plugged-in YubiKey.
+# Usage: ssh-cert [USER,USER...]   accounts it may log in to, default root,eric
+set -euo pipefail
+
+lib=/usr/lib64/opensc-pkcs11.so
+key=~/.ssh/id_cert_login
+
+# The first trusted CA that is also on this YubiKey.
+ca=$(mktemp)
+trap 'rm -f "$ca"' EXIT
+grep -m1 -F -f <(ssh-keygen -D "$lib" | cut -d' ' -f1,2) \
+    <(grep '^cert-authority ' ~/.ssh/authorized_keys | cut -d' ' -f2,3) >"$ca" ||
+    { echo "ssh-cert: no CA from ~/.ssh/authorized_keys found on a YubiKey" >&2; exit 1; }
+
+[[ -e $key ]] || ssh-keygen -q -t ecdsa -b 384 -N '' -f "$key"
+echo "Type the PIN, press Enter, then touch the YubiKey."
+ssh-keygen -s "$ca" -D "$lib" -I "$USER@$HOSTNAME" -n "${1:-root,eric}" -V +12h "$key.pub"

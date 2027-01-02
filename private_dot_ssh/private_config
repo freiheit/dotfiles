@@ -41,3 +41,24 @@ Host debots vps198970.vps.ovh.ca
 
 #Host *
 #	IdentityAgent ~/.1password/agent.sock
+
+# While the certificate from bin/ssh-cert is fresh (12 hours), use only that;
+# otherwise the agent's keys.
+Match host media1*,freiheit-bots-el10* user root,eric exec "find ~/.ssh/id_cert_login-cert.pub -mmin -720 2>/dev/null | grep -q ."
+  IdentitiesOnly yes
+  IdentityFile ~/.ssh/id_cert_login
+
+# While yubikey-agent runs, GitHub and GitLab log in only with its keys, which
+# are on two YubiKeys.
+Match host github.com,gitlab.com exec "test -S $XDG_RUNTIME_DIR/yubikey-agent/yubikey-agent.sock"
+  IdentityAgent ${XDG_RUNTIME_DIR}/yubikey-agent/yubikey-agent.sock
+  IdentitiesOnly yes
+  # Allows ssh-mldsa44-ed25519, which Fedora's crypto policy leaves out. A
+  # pattern, because older OpenSSH (9.9) fails on a name it does not know.
+  PubkeyAcceptedAlgorithms +ssh-*ed25519
+Match host github.com exec "test -S $XDG_RUNTIME_DIR/yubikey-agent/yubikey-agent.sock"
+  IdentityFile ~/.ssh/yubikey_keychain_p384.pub
+  IdentityFile ~/.ssh/yubikey_id_p384.pub
+Match host gitlab.com exec "test -S $XDG_RUNTIME_DIR/yubikey-agent/yubikey-agent.sock"
+  IdentityFile ~/.ssh/yubikey_keychain_mldsa44.pub
+  IdentityFile ~/.ssh/yubikey_id_mldsa44.pub
